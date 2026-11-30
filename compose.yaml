@@ -1,0 +1,31 @@
+name: lead-management-crm
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: crm
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: local_demo_only
+    volumes:
+      - crm-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./api
+    environment:
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__Crm: Host=db;Database=crm;Username=crm;Password=local_demo_only
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build: ./web
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - api
+volumes:
+  crm-data:
